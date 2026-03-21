@@ -1,6 +1,6 @@
 import cocotb
 from cocotb.clock import Clock
-from cocotb.triggers import RisingEdge, Timer
+from cocotb.triggers import First, RisingEdge, Timer
 
 
 def encode_ori(rs, rt, imm):
@@ -29,18 +29,32 @@ class MemoryModel:
         self.imem = {}
         self.dmem = {}
 
-    async def run(self):
+    def update_outputs(self):
+        instr_addr = int(self.dut.instr_addr.value) & 0xFFFF_FFFF
+        dmem_addr = int(self.dut.dmem_addr.value) & 0xFFFF_FFFF
+
+        self.dut.instr.value = self.imem.get(instr_addr, 0)
+        self.dut.dmem_rdata.value = self.dmem.get(dmem_addr, 0)
+
+    async def drive_reads(self):
+        self.update_outputs()
+
         while True:
-            instr_addr = int(self.dut.instr_addr.value) & 0xFFFF_FFFF
-            dmem_addr = int(self.dut.dmem_addr.value) & 0xFFFF_FFFF
+            await First(self.dut.instr_addr.value_change, self.dut.dmem_addr.value_change)
+            self.update_outputs()
 
-            self.dut.instr.value = self.imem.get(instr_addr, 0)
-            self.dut.dmem_rdata.value = self.dmem.get(dmem_addr, 0)
-
+    async def handle_writes(self):
+        while True:
             await RisingEdge(self.dut.clk)
 
             if int(self.dut.dmem_we.value):
+                dmem_addr = int(self.dut.dmem_addr.value) & 0xFFFF_FFFF
                 self.dmem[dmem_addr] = int(self.dut.dmem_wdata.value) & 0xFFFF_FFFF
+                self.update_outputs()
+
+    async def run(self):
+        cocotb.start_soon(self.drive_reads())
+        await self.handle_writes()
 
 
 async def apply_reset(dut, cycles=2):
@@ -48,31 +62,31 @@ async def apply_reset(dut, cycles=2):
     dut.instr.value = 0
     dut.dmem_rdata.value = 0
 
-    await Timer(1, units="ns")
+    await Timer(1, unit="ns")
     dut.rst_n.value = 0
 
     for _ in range(cycles):
         await RisingEdge(dut.clk)
 
-    await Timer(1, units="ns")
+    await Timer(1, unit="ns")
     dut.rst_n.value = 1
 
 
 async def step_and_settle(dut, cycles=1):
     for _ in range(cycles):
         await RisingEdge(dut.clk)
-    await Timer(1, units="ns")
+    await Timer(1, unit="ns")
 
 
 @cocotb.test()
 async def test_reset_behavior(dut):
-    cocotb.start_soon(Clock(dut.clk, 10, units="ns").start())
+    cocotb.start_soon(Clock(dut.clk, 10, unit="ns").start())
 
     mem = MemoryModel(dut)
     cocotb.start_soon(mem.run())
 
     await apply_reset(dut)
-    await Timer(1, units="ns")
+    await Timer(1, unit="ns")
 
     assert int(dut.instr_addr.value) == 0x80000000
     assert int(dut.dmem_we.value) == 0
@@ -81,7 +95,7 @@ async def test_reset_behavior(dut):
 
 @cocotb.test()
 async def test_pc_increments_without_branch(dut):
-    cocotb.start_soon(Clock(dut.clk, 10, units="ns").start())
+    cocotb.start_soon(Clock(dut.clk, 10, unit="ns").start())
 
     mem = MemoryModel(dut)
     mem.imem[0x80000000] = encode_ori(0, 1, 0x1234)
@@ -90,7 +104,7 @@ async def test_pc_increments_without_branch(dut):
     cocotb.start_soon(mem.run())
 
     await apply_reset(dut)
-    await Timer(1, units="ns")
+    await Timer(1, unit="ns")
 
     assert int(dut.instr_addr.value) == 0x80000000
     await step_and_settle(dut)
@@ -101,7 +115,7 @@ async def test_pc_increments_without_branch(dut):
 
 @cocotb.test()
 async def test_ori_execution(dut):
-    cocotb.start_soon(Clock(dut.clk, 10, units="ns").start())
+    cocotb.start_soon(Clock(dut.clk, 10, unit="ns").start())
 
     mem = MemoryModel(dut)
     mem.imem[0x80000000] = encode_ori(0, 1, 0xFFFF)
@@ -109,7 +123,7 @@ async def test_ori_execution(dut):
     cocotb.start_soon(mem.run())
 
     await apply_reset(dut)
-    await Timer(1, units="ns")
+    await Timer(1, unit="ns")
 
     await step_and_settle(dut)
     assert int(dut.u_regfile.regs[1].value) == 0x0000FFFF
@@ -120,7 +134,7 @@ async def test_ori_execution(dut):
 
 @cocotb.test()
 async def test_addu_execution(dut):
-    cocotb.start_soon(Clock(dut.clk, 10, units="ns").start())
+    cocotb.start_soon(Clock(dut.clk, 10, unit="ns").start())
 
     mem = MemoryModel(dut)
     mem.imem[0x80000000] = encode_ori(0, 1, 0x0011)
@@ -129,7 +143,7 @@ async def test_addu_execution(dut):
     cocotb.start_soon(mem.run())
 
     await apply_reset(dut)
-    await Timer(1, units="ns")
+    await Timer(1, unit="ns")
 
     await step_and_settle(dut, 3)
 
@@ -140,7 +154,7 @@ async def test_addu_execution(dut):
 
 @cocotb.test()
 async def test_sw_execution(dut):
-    cocotb.start_soon(Clock(dut.clk, 10, units="ns").start())
+    cocotb.start_soon(Clock(dut.clk, 10, unit="ns").start())
 
     mem = MemoryModel(dut)
     mem.imem[0x80000000] = encode_ori(0, 1, 0x0040)
@@ -149,7 +163,7 @@ async def test_sw_execution(dut):
     cocotb.start_soon(mem.run())
 
     await apply_reset(dut)
-    await Timer(1, units="ns")
+    await Timer(1, unit="ns")
 
     await step_and_settle(dut, 3)
 
@@ -158,7 +172,7 @@ async def test_sw_execution(dut):
 
 @cocotb.test()
 async def test_lw_execution(dut):
-    cocotb.start_soon(Clock(dut.clk, 10, units="ns").start())
+    cocotb.start_soon(Clock(dut.clk, 10, unit="ns").start())
 
     mem = MemoryModel(dut)
     mem.dmem[0x00000040] = 0x12345678
@@ -167,7 +181,7 @@ async def test_lw_execution(dut):
     cocotb.start_soon(mem.run())
 
     await apply_reset(dut)
-    await Timer(1, units="ns")
+    await Timer(1, unit="ns")
 
     await step_and_settle(dut, 2)
 
@@ -176,7 +190,7 @@ async def test_lw_execution(dut):
 
 @cocotb.test()
 async def test_bne_taken(dut):
-    cocotb.start_soon(Clock(dut.clk, 10, units="ns").start())
+    cocotb.start_soon(Clock(dut.clk, 10, unit="ns").start())
 
     mem = MemoryModel(dut)
     mem.imem[0x80000000] = encode_ori(0, 1, 0x0001)
@@ -187,7 +201,7 @@ async def test_bne_taken(dut):
     cocotb.start_soon(mem.run())
 
     await apply_reset(dut)
-    await Timer(1, units="ns")
+    await Timer(1, unit="ns")
 
     await step_and_settle(dut, 3)
     assert int(dut.instr_addr.value) == 0x80000010
@@ -199,7 +213,7 @@ async def test_bne_taken(dut):
 
 @cocotb.test()
 async def test_bne_not_taken(dut):
-    cocotb.start_soon(Clock(dut.clk, 10, units="ns").start())
+    cocotb.start_soon(Clock(dut.clk, 10, unit="ns").start())
 
     mem = MemoryModel(dut)
     mem.imem[0x80000000] = encode_ori(0, 1, 0x0001)
@@ -209,7 +223,7 @@ async def test_bne_not_taken(dut):
     cocotb.start_soon(mem.run())
 
     await apply_reset(dut)
-    await Timer(1, units="ns")
+    await Timer(1, unit="ns")
 
     await step_and_settle(dut, 3)
     assert int(dut.instr_addr.value) == 0x8000000C

@@ -2,7 +2,7 @@ TOPLEVEL_LANG := verilog
 SIM ?= verilator
 
 TOPLEVEL := cpu_red_top
-MODULE := tb_cpu_red_top
+COCOTB_TEST_MODULES := tb_cpu_red_top
 
 VERILOG_SOURCES += $(abspath ../rtl/cpu_red_top.v)
 VERILOG_SOURCES += $(abspath ../rtl/pc_reg.v)
