@@ -1,0 +1,13 @@
+<testsuites name="results">
+  <testsuite name="all" package="all">
+    <property name="random_seed" value="1774110252" />
+    <testcase name="test_reset_behavior" classname="tb_cpu_red_top" file="/home/hyd/Desktop/cpu-red-mips/胡亚铎_2024302656/src/tb/tb_cpu_red_top.py" lineno="81" time="0.0005948543548583984" sim_time_ns="22.0" ratio_time="36983.84288577154" />
+    <testcase name="test_pc_increments_without_branch" classname="tb_cpu_red_top" file="/home/hyd/Desktop/cpu-red-mips/胡亚铎_2024302656/src/tb/tb_cpu_red_top.py" lineno="96" time="0.0005335807800292969" sim_time_ns="41.0" ratio_time="76839.34941912422" />
+    <testcase name="test_ori_execution" classname="tb_cpu_red_top" file="/home/hyd/Desktop/cpu-red-mips/胡亚铎_2024302656/src/tb/tb_cpu_red_top.py" lineno="116" time="0.0006177425384521484" sim_time_ns="40.99999999999999" ratio_time="66370.692396758" />
+    <testcase name="test_addu_execution" classname="tb_cpu_red_top" file="/home/hyd/Desktop/cpu-red-mips/胡亚铎_2024302656/src/tb/tb_cpu_red_top.py" lineno="135" time="0.0008254051208496094" sim_time_ns="50.999999999999986" ratio_time="61787.8405545927" />
+    <testcase name="test_sw_execution" classname="tb_cpu_red_top" file="/home/hyd/Desktop/cpu-red-mips/胡亚铎_2024302656/src/tb/tb_cpu_red_top.py" lineno="155" time="0.0006961822509765625" sim_time_ns="51.0" ratio_time="73256.6794520548" />
+    <testcase name="test_lw_execution" classname="tb_cpu_red_top" file="/home/hyd/Desktop/cpu-red-mips/胡亚铎_2024302656/src/tb/tb_cpu_red_top.py" lineno="173" time="0.0004947185516357422" sim_time_ns="41.0" ratio_time="82875.40433734939" />
+    <testcase name="test_bne_taken" classname="tb_cpu_red_top" file="/home/hyd/Desktop/cpu-red-mips/胡亚铎_2024302656/src/tb/tb_cpu_red_top.py" lineno="191" time="0.0009527206420898438" sim_time_ns="60.99999999999997" ratio_time="64027.16316316313" />
+    <testcase name="test_bne_not_taken" classname="tb_cpu_red_top" file="/home/hyd/Desktop/cpu-red-mips/胡亚铎_2024302656/src/tb/tb_cpu_red_top.py" lineno="214" time="0.0008034706115722656" sim_time_ns="61.0" ratio_time="75920.63620178042" />
+  </testsuite>
+</testsuites>
