@@ -1,0 +1,20 @@
+# Python virtual environments
+.venv/
+venv/
+
+# Python cache files
+__pycache__/
+*.pyc
+
+# Cocotb / Verilator generated outputs
+sim_build/
+obj_dir/
+results.xml
+dump.vcd
+coverage.dat
+coverage.info
+*.vcd
+
+# Cocotb / pytest caches
+.pytest_cache/
+.mypy_cache/
